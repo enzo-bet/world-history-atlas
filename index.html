@@ -60,7 +60,7 @@
   $("#jump").innerHTML = "<span>Jump to</span>" + GROUPS.filter(g => kinds.some(k => KINDS[k][3] === g)).map(g => `<a href="#g-${g}">${GICON[g]} ${g}</a>`).join("");
   const day = Math.floor(Date.now() / 864e5), T = window.EDU_TOP || {};
   const pickOf = L => L.length ? L[day % L.length] : null;
-  const P = [["💽 Medium of the day", ["media", "disc", "memory"].flatMap(k => (T[k] || []).map(x => [k, x]))], ["🛢️ Software of the day", ["fs", "db", "cloud"].flatMap(k => (T[k] || []).map(x => [k, x]))], ["🏢 Place of the day", ["datacenter", "archive", "company"].flatMap(k => (T[k] || []).map(x => [k, x]))]].map(([t, L]) => [t, pickOf(L)]).filter(p => p[1]);
+  const P = [["⚔️ Battle of the day", ["battle", "war"].flatMap(k => (T[k] || []).map(x => [k, x]))], ["👑 Ruler of the day", ["ruler", "dynasty", "state"].flatMap(k => (T[k] || []).filter(x => x[3]).map(x => [k, x]))], ["📜 Turning point of the day", ["treaty", "revolt", "period", "plague"].flatMap(k => (T[k] || []).map(x => [k, x]))]].map(([t, L]) => [t, pickOf(L)]).filter(p => p[1]);
   $("#today").textContent = new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) + ": a new set every day.";
   $("#picks").innerHTML = P.map(([t, [k, x]], i) => `<article class="pick" data-k="${k}" data-q="${x[1]}" tabindex="0" role="button" style="--c:${KINDS[k][2]}">
       <p class="pk">${t}</p><div class="pv">${x[3] ? `<img src="${commons(x[3], 400)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : (window.HistoryArt && HistoryArt.draw(k, x)) || `<div class="pel"><b>${KINDS[k][1]}</b></div>`}</div>
