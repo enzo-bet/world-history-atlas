@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battles and ancient cities map · World History Atlas</title>
+<meta name="description" content="A map of the world's battles and ancient cities with known locations. Zoom in, filter and click any point for its story.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<meta name="google-adsense-account" content="ca-pub-4542412548451450">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4542412548451450" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body data-page="map">
+<main>
+  <section class="hero">
+    <p class="kicker">Interactive</p>
+    <h1>Battles and ancient cities <span class="grad">map</span></h1>
+    <p class="lead" id="mlead">Every battle and ancient city with a known location. Zoom in with the mouse wheel or a pinch, drag to move, and click a dot to open it.</p>
+  </section>
+  <div class="mp-tools">
+    <input type="search" id="mq" placeholder="Find a battle or ancient city…" aria-label="Find a place">
+    <button type="button" class="btn" id="mall">Show all</button><button type="button" class="btn" id="mnone">Hide all</button><button type="button" class="btn" id="mreset">Reset view</button>
+  </div>
+  <div class="mp-kinds" id="mkinds"></div>
+  <div class="mp-wrap" id="mwrap"><canvas id="mc" aria-label="World map of battles and ancient cities"></canvas><div class="gx-tip" id="mtip" hidden></div><div class="mp-count" id="mcount">Loading the map…</div></div>
+  <p class="muted" style="font-size:12.5px;margin-top:14px">Locations come from Wikidata; borders from Natural Earth (via world-atlas). Each dot is one battle or ancient city. Many battles have no exact location recorded, so they are not shown.</p>
+</main>
+<script src="data-index.js"></script>
+<script src="historyart.js"></script>
+<script src="common.js"></script>
+<script src="lang.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { KINDS, esc, fmtN } = MA, $ = s => document.querySelector(s);
+  const T0 = typeof EDU_TYPES !== "undefined" ? EDU_TYPES : {};
+  const KS = ["battle", "city"].filter(k => T0[k] && T0[k].count);
+  const on = new Set(KS), pts = [];
+  const canvas = $("#mc"), ctx = canvas.getContext("2d"), wrap = $("#mwrap"), tip = $("#mtip");
+  let W = 0, H = 0, dpr = 1, land = null, borders = null, tr = d3.zoomIdentity, hover = null, focus = null, tree = null;
+  const proj = d3.geoNaturalEarth1(), path = d3.geoPath(proj, ctx);
+  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = wrap.clientWidth; H = Math.max(360, Math.min(W * .56, 680)); canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    proj.fitExtent([[8, 8], [W - 8, H - 8]], { type: "Sphere" }); pts.forEach(p => { const xy = proj(p.ll); p.x = xy[0]; p.y = xy[1]; }); rebuild(); draw(); }
+  const visible = () => pts.filter(p => on.has(p.k));
+  function rebuild() { tree = d3.quadtree(visible(), p => p.x, p => p.y); $("#mcount").textContent = visible().length.toLocaleString("en") + " places shown"; }
+  function draw() {
+    if (!W) return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.translate(tr.x, tr.y); ctx.scale(tr.k, tr.k);
+    ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = "#14202e"; ctx.fill();
+    if (land) { ctx.beginPath(); path(land); ctx.fillStyle = "#2a2520"; ctx.fill(); ctx.beginPath(); path(borders); ctx.strokeStyle = "rgba(242,200,121,.18)"; ctx.lineWidth = .6 / tr.k; ctx.stroke(); }
+    const r = Math.max(1.4, Math.min(5, 1.6 * Math.sqrt(tr.k))) / tr.k;
+    visible().forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fillStyle = KINDS[p.k][2]; ctx.globalAlpha = .85; ctx.fill(); });
+    ctx.globalAlpha = 1;
+    [hover, focus].filter(Boolean).forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.6, 0, 6.283); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 / tr.k; ctx.stroke(); });
+    if (tr.k > 6) { ctx.font = `${11 / tr.k}px Inter, sans-serif`; ctx.fillStyle = "rgba(243,236,228,.9)"; visible().filter(p => p.s > 25).forEach(p => ctx.fillText(p.x0[0].length > 30 ? p.x0[0].slice(0, 28) + "…" : p.x0[0], p.x + r * 2, p.y + r)); }
+    ctx.restore();
+  }
+  function nearest(mx, my) { if (!tree) return null; const [x, y] = tr.invert([mx, my]); const p = tree.find(x, y, 12 / tr.k); return p || null; }
+  const zoom = d3.zoom().scaleExtent([1, 120]).on("zoom", e => { tr = e.transform; draw(); });
+  d3.select(canvas).call(zoom);
+  canvas.addEventListener("mousemove", e => { const b = canvas.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, p = nearest(mx, my);
+    if (p !== hover) { hover = p; draw(); }
+    if (p) { tip.hidden = false; tip.style.left = Math.min(mx + 14, W - 220) + "px"; tip.style.top = my + 12 + "px"; tip.innerHTML = `<b>${KINDS[p.k][1]} ${esc(p.x0[0])}</b><br>${esc([p.x0[8] && p.x0[8].split("|")[0], p.x0[2] ? MA.yearTxt(p.x0[2]) : ""].filter(Boolean).join(" · ") || KINDS[p.k][0])}${MA.NUM[p.k] && p.x0[7] ? "<br>" + MA.numTxt(p.k, p.x0[7]) : ""}`; canvas.style.cursor = "pointer"; }
+    else { tip.hidden = true; canvas.style.cursor = "grab"; } });
+  canvas.addEventListener("mouseleave", () => { hover = null; tip.hidden = true; draw(); });
+  canvas.addEventListener("click", e => { const b = canvas.getBoundingClientRect(), p = nearest(e.clientX - b.left, e.clientY - b.top); if (p) MA.detail(p.k, p.x0); });
+  function flyTo(p) { focus = p; const k = 24; d3.select(canvas).transition().duration(1200).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - p.x * k, H / 2 - p.y * k).scale(k)); }
+  function kindsUi() { $("#mkinds").innerHTML = KS.map(k => `<button type="button" data-k="${k}" class="${on.has(k) ? "on" : ""}" style="--c:${KINDS[k][2]}"><i></i>${KINDS[k][1]} ${esc(KINDS[k][0])} <small>${pts.filter(p => p.k === k).length.toLocaleString("en")}</small></button>`).join(""); }
+  $("#mkinds").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); kindsUi(); rebuild(); draw(); });
+  $("#mall").onclick = () => { KS.forEach(k => on.add(k)); kindsUi(); rebuild(); draw(); };
+  $("#mnone").onclick = () => { on.clear(); kindsUi(); rebuild(); draw(); };
+  $("#mreset").onclick = () => { focus = null; d3.select(canvas).transition().duration(800).call(zoom.transform, d3.zoomIdentity); };
+  $("#mq").addEventListener("change", e => { const q = e.target.value.trim().toLowerCase(); if (!q) return;
+    const p = pts.find(p => p.x0[0].toLowerCase() === q) || pts.find(p => p.x0[0].toLowerCase().includes(q)) || pts.find(p => (p.x0[10] || "").toLowerCase().includes(q) || (p.x0[12] || "").toLowerCase().includes(q));
+    if (p) { on.add(p.k); kindsUi(); rebuild(); flyTo(p); setTimeout(() => MA.detail(p.k, p.x0), 1300); } });
+  window.addEventListener("resize", size);
+  fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json").then(r => r.json()).then(topo => { land = topojson.feature(topo, topo.objects.land); borders = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b); size(); });
+  // load each kind's list and add the buildings that have coordinates
+  (async () => {
+    size();
+    for (const k of KS) { await MA.loadKind(k);
+      (EDU[k] || []).forEach(x => { const m = /^Point\(([-\d.]+) ([-\d.]+)\)/.exec(x[6] || ""); if (m && !(k === "crater" && x[10] && x[10] !== "Earth")) { const ll = [+m[1], +m[2]], xy = proj(ll); pts.push({ k, x0: x, ll, x: xy[0], y: xy[1], s: x[5] }); } });
+      kindsUi(); rebuild(); draw(); }
+    $("#mlead").textContent = `${pts.length.toLocaleString("en")} battles and ancient cities with a location. Zoom in with the mouse wheel or a pinch, drag to move, and click a dot to open it. Names appear when you zoom in close.`;
+    const want = new URLSearchParams(location.search).get("q"); if (want) { const p = pts.find(p => String(p.x0[1]) === want); if (p) { on.add(p.k); kindsUi(); rebuild(); flyTo(p); } }
+  })();
+})();
+</script>
+<script src="chat.js" data-site="World History Atlas" data-repo="enzo-bet/world-history-atlas" data-repo-id="" data-category="General" data-category-id="" defer></script>
+<script src="atlas-links.js" data-site="history" defer></script>
+</body>
+</html>
