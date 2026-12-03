@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historic documents · World History Atlas</title>
+<meta name="description" content="Read the Declaration of Independence, the U.S. Constitution, the Bill of Rights, the Gettysburg Address and the Emancipation Proclamation, with links to the complete originals.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<meta name="google-adsense-account" content="ca-pub-4542412548451450">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4542412548451450" crossorigin="anonymous"></script>
+</head>
+<body data-page="documents">
+<main class="tool">
+  <section class="hero" style="text-align:center"><p class="kicker">Read the originals</p><h1>Historic <span class="grad">documents</span></h1><p class="lead" style="margin:0 auto">Founding texts and speeches that changed history, in their own words. Where only part of a document is given, it says so, with a link to the complete original.</p></section>
+  <div class="chips" id="dtabs" style="justify-content:center"></div>
+  <article class="tpanel doc" id="doc"></article>
+  <p class="muted" style="font-size:13px">These texts were written by the United States government and are in the public domain in the United States (17 U.S.C. §105). Copyright rules differ between countries. Words in square brackets are notes from the editor of this collection, not part of the original. More documents: the <a href="browse.html?kind=treaty">treaties and declarations</a> in the atlas.</p>
+</main>
+<script src="data-index.js"></script>
+<script src="historyart.js"></script>
+<script src="common.js"></script>
+<script src="lang.js"></script>
+<script src="data-documents.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s), esc = MA.esc, D = window.HDOCS || [];
+  function render(id) {
+    const d = D.find(x => x.id === id) || D[0]; if (!d) return;
+    document.querySelectorAll("#dtabs button").forEach(b => b.classList.toggle("on", b.dataset.id === d.id));
+    const paras = d.text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    const body = paras.map((p, i) => {
+      if (i === 0) return p.split("\n").slice(1).map(l => l.length < 30 && !/[.,;]$/.test(l) && /^[A-Z]/.test(l) && !/\d{4}/.test(l) ? `<h3>${esc(l.toUpperCase())}</h3>` : `<p class="dsub">${esc(l)}</p>`).join("");
+      if (/^\[.*\]$/.test(p)) return `<p class="ednote">${esc(p)}</p>`;
+      if (/^NOTE:/.test(p) || /^This proclamation applied/.test(p)) return `<p class="ednote">${esc(p.replace(/^NOTE:\s*/, ""))}</p>`;
+      const lines = p.split("\n");
+      if (/^[A-Z0-9 —–,.'\-]{6,}$/.test(lines[0]) && lines[0].length < 70) return `<h3>${esc(lines[0])}</h3>${lines.slice(1).map(l => `<p>${esc(l)}</p>`).join("")}`;
+      return lines.map(l => `<p>${esc(l)}</p>`).join("");
+    }).join("");
+    $("#doc").innerHTML = `<p class="kicker">📜 ${esc(d.date)} · ${esc(d.by)}</p><h2>${esc(d.t)}</h2><p class="disclaim" style="background:var(--surface2);border-color:var(--border)">${esc(d.scope)} <a href="${d.src}" target="_blank" rel="noopener">${esc(d.srcn)} →</a></p><div class="doctext">${body}</div>
+      <p style="margin-top:16px"><a href="#" id="dlearn">About this document in the atlas</a> · <a href="https://www.wikidata.org/wiki/Q${d.q}" target="_blank" rel="noopener">Wikidata</a></p>`;
+    $("#dlearn").onclick = e => { e.preventDefault(); MA.open("treaty", d.q).catch(() => {}); };
+    history.replaceState(null, "", "#" + d.id);
+  }
+  $("#dtabs").innerHTML = D.map(d => `<button type="button" data-id="${d.id}">${esc(d.t.replace(/^The /, ""))}</button>`).join("");
+  $("#dtabs").onclick = e => { const b = e.target.closest("button"); if (b) render(b.dataset.id); };
+  render(location.hash.slice(1));
+})();
+</script><script src="chat.js" data-site="World History Atlas" data-repo="enzo-bet/world-history-atlas" data-repo-id="R_kgDOWDUIMg" data-category="General" data-category-id="DIC_kwDOWDUIMs4DMbUm" defer></script>
+<script src="atlas-links.js" data-site="history" defer></script>
+</body>
+</html>

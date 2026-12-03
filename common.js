@@ -91,7 +91,7 @@
       <div><p class="kicker">${K[1]} ${esc(info.n || K[0])}</p><h2>${esc(nm(x))}</h2>
       ${isMath(x[6]) ? `<div class="dformula">${mathHtml(x[6], true)}</div>` : ""}
       <div class="dabout" id="dabout">${x[4] ? `<p class="muted">Loading a short explanation…</p>` : ""}</div>
-      ${rows}<div class="links">${links(k, x)}</div>
+      ${rows}<div class="links">${links(k, x)}</div>${({ 127912: "declaration", 11702: "constitution", 862765: "billofrights", 214524: "gettysburg", 391358: "emancipation" })[x[1]] ? `<p style="margin-top:10px"><a class="btn" href="documents.html#${({ 127912: "declaration", 11702: "constitution", 862765: "billofrights", 214524: "gettysburg", 391358: "emancipation" })[x[1]]}">📜 Read the text</a></p>` : ""}
       ${x[3] ? `<p class="muted" style="font-size:11.5px;margin-top:10px">Picture: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x[3].replace(/^~/, ""))}" target="_blank" rel="noopener">${esc(x[3].replace(/^~/, ""))}</a> (Wikimedia Commons, free licence)</p>` : ""}
       <p class="muted" style="font-size:11.5px">Facts from <a href="https://www.wikidata.org/wiki/Q${x[1]}" target="_blank" rel="noopener">Wikidata Q${x[1]}</a>${x[4] ? ` and the explanation from <a href="${wikiUrl(x)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)` : ""}; check the sources for anything important.</p></div></div>`;
     m.hidden = false; document.body.classList.add("modal-open");
@@ -118,11 +118,11 @@
   window.MA = { nm, GNAME, NUM, numTxt, flag, clean, esc, hue, KINDS, GROUPS, GICON, card, detail, commons, fmtN, first, yearTxt, open, loadKind, surprise, mathHtml, isMath };
 
   const page = document.body.dataset.page;
-  const EXTRA = [["timeline.html", "📅 Timeline explorer", "timeline"], ["map.html", "🗺️ Battles and ancient cities map", "map"], ["quiz.html", "❓ Quizzes", "quiz"], ["learn-online.html", "🌐 Learn online", "online"]];
+  const EXTRA = [["timeline.html", "📅 Timeline explorer", "timeline"], ["documents.html", "📜 Historic documents", "documents"], ["map.html", "🗺️ Battles and ancient cities map", "map"], ["quiz.html", "❓ Quizzes", "quiz"], ["learn-online.html", "🌐 Learn online", "online"]];
   document.body.insertAdjacentHTML("afterbegin", `<header class="site"><a class="logo" href="index.html"><img src="logo.svg" alt="" width="40" height="40"> WORLD HISTORY <b>ATLAS</b></a>
     <nav><a class="nav-link${page === "home" ? " on" : ""}" href="index.html">Home</a>
       <span class="nav-g"><a class="nav-link${KINDS[page] ? " on" : ""}" href="index.html#groups">⚔️ Explore</a><span class="nav-menu mega">${GROUPS.map(g => `<div><a class="mg" href="index.html#g-${g}">${GICON[g]} ${GNAME[g]}</a>${Object.entries(KINDS).filter(([, v]) => v[3] === g).map(([k, v]) => `<a href="browse.html?kind=${k}">${v[0]}</a>`).join("")}</div>`).join("")}</span></span>
-      <span class="nav-g"><a class="nav-link nav-disc${EXTRA.some(e => e[2] === page) ? " on" : ""}" href="games.html">✨ Learn</a><span class="nav-menu">${EXTRA.map(e => `<a href="${e[0]}">${e[1]}</a>`).join("")}<a href="#" data-surprise>🎲 Surprise me</a></span></span>
+      <span class="nav-g"><a class="nav-link nav-disc${EXTRA.some(e => e[2] === page) ? " on" : ""}" href="${EXTRA[0][0]}">✨ Learn</a><span class="nav-menu">${EXTRA.map(e => `<a href="${e[0]}">${e[1]}</a>`).join("")}<a href="#" data-surprise>🎲 Surprise me</a></span></span>
       <a class="nav-link${page === "about" ? " on" : ""}" href="about.html">About</a></nav>
     <button type="button" class="surprise" data-surprise title="Open a random entry">🎲 <span>Surprise me</span></button></header>`);
   document.body.insertAdjacentHTML("beforeend", `<button type="button" class="totop" id="totop" aria-label="Back to top" hidden>↑</button>`);
